@@ -1,0 +1,89 @@
+{
+  "id": "notifier",
+  "name": "Notifier",
+  "version": "1.0.0",
+  "description": "Forwards lifecycle events (card done, agent crashed, worker blocked, project paused, question pending) to ntfy, Telegram, Discord and generic webhooks.",
+  "concurrency": 1,
+  "capabilities": [
+    "settings",
+    "secrets",
+    "http",
+    "cards",
+    "sessions-read",
+    "questions",
+    "projects"
+  ],
+  "hooks": [
+    "card.step.after",
+    "session.agent.ended",
+    "worker.blocked",
+    "project.paused",
+    "question.pending"
+  ],
+  "network": {
+    "hosts": ["api.telegram.org", "discord.com", "discordapp.com"],
+    "origin_settings": ["ntfy_url", "generic_webhook_url"],
+    "lan": true,
+    "loopback": true
+  },
+  "secrets": ["telegram_bot_token", "discord_webhook_url"],
+  "settings": [
+    {
+      "id": "ntfy_url",
+      "label": "ntfy base URL",
+      "type": "url",
+      "description": "Base URL of your ntfy server, e.g. https://ntfy.sh or http://192.168.1.10.",
+      "placeholder": "https://ntfy.sh"
+    },
+    {
+      "id": "ntfy_topic",
+      "label": "ntfy topic",
+      "type": "string",
+      "description": "ntfy topic to publish to, e.g. peckboard-alerts.",
+      "placeholder": "peckboard-alerts"
+    },
+    {
+      "id": "telegram_bot_token",
+      "label": "Telegram bot token",
+      "type": "string",
+      "secret": true,
+      "description": "Telegram bot token from @BotFather (e.g. 123456:ABC-…). Required together with chat id.",
+      "placeholder": "123456:ABC-…"
+    },
+    {
+      "id": "telegram_chat_id",
+      "label": "Telegram chat id",
+      "type": "string",
+      "description": "Telegram chat / channel id to send to (positive for user, negative for group/channel).",
+      "placeholder": "-1001234567890"
+    },
+    {
+      "id": "discord_webhook_url",
+      "label": "Discord webhook URL",
+      "type": "string",
+      "secret": true,
+      "description": "Discord incoming webhook URL from Server Settings → Integrations (on discord.com or discordapp.com).",
+      "placeholder": "https://discord.com/api/webhooks/…"
+    },
+    {
+      "id": "generic_webhook_url",
+      "label": "Generic webhook URL",
+      "type": "url",
+      "description": "POST target for a generic JSON webhook. Body: {hook, title, body, payload}.",
+      "placeholder": "https://your-server/webhook"
+    },
+    {
+      "id": "events",
+      "label": "Events to forward",
+      "type": "string_list",
+      "description": "Hook names to forward, e.g. card.step.after. Leave empty to forward all subscribed hooks."
+    },
+    {
+      "id": "workers_only",
+      "label": "Worker sessions only",
+      "type": "boolean",
+      "default": false,
+      "description": "When enabled, session.agent.ended notifications are only sent for worker sessions (not regular chat sessions)."
+    }
+  ]
+}

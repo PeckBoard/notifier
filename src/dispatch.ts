@@ -2,15 +2,32 @@
 // POSTs to each configured channel. Errors on individual channels are logged
 // and swallowed — a broken Discord webhook must not prevent the ntfy POST.
 
-import { getSetting, httpRequest } from "./host";
+import { getSetting, httpRequest, log } from "peckboard-plugin-sdk";
 import { formatMessage, shouldSend } from "./format";
 
+/// Read a setting; a host error (for example a secret the operator did not
+/// grant) is logged and read as unset, so the other channels still work.
+function setting(key: string): any {
+  try {
+    return getSetting(key);
+  } catch (e) {
+    log("warn", `notifier: cannot read setting ${key}: ${e}`);
+    return null;
+  }
+}
+
 /// Attempt one HTTP POST; log and swallow any error.
-function tryPost(label: string, url: string, method: string, headers: Record<string, string>, body: string): void {
+function tryPost(
+  label: string,
+  url: string,
+  method: string,
+  headers: Record<string, string>,
+  body: string,
+): void {
   try {
     httpRequest({ url, method, headers, body });
   } catch (e) {
-    console.error(`notifier: ${label} POST failed: ${e}`);
+    log("error", `notifier: ${label} POST failed: ${e}`);
   }
 }
 
@@ -18,10 +35,10 @@ function tryPost(label: string, url: string, method: string, headers: Record<str
 /// filters, formats, and dispatches to all configured channels.
 export function notifyAll(hook: string, payload: any): void {
   // ── filter ───────────────────────────────────────────────────────────────
-  const eventsVal = getSetting("events");
+  const eventsVal = setting("events");
   const events: string[] = Array.isArray(eventsVal) ? eventsVal : [];
 
-  const workersOnlyVal = getSetting("workers_only");
+  const workersOnlyVal = setting("workers_only");
   const workersOnly: boolean = workersOnlyVal === true;
 
   if (!shouldSend(hook, payload, events, workersOnly)) {
@@ -33,39 +50,58 @@ export function notifyAll(hook: string, payload: any): void {
   const text = `${title}\n${body}`;
 
   // ── ntfy ─────────────────────────────────────────────────────────────────
-  const ntfyUrl = getSetting("ntfy_url");
-  const ntfyTopic = getSetting("ntfy_topic");
-  if (typeof ntfyUrl === "string" && ntfyUrl && typeof ntfyTopic === "string" && ntfyTopic) {
+  const ntfyUrl = setting("ntfy_url");
+  const ntfyTopic = setting("ntfy_topic");
+  if (
+    typeof ntfyUrl === "string" &&
+    ntfyUrl &&
+    typeof ntfyTopic === "string" &&
+    ntfyTopic
+  ) {
     const url = `${ntfyUrl.replace(/\/+$/, "")}/${ntfyTopic}`;
     tryPost("ntfy", url, "POST", { Title: title }, body);
   }
 
   // ── Telegram ─────────────────────────────────────────────────────────────
-  const tgToken = getSetting("telegram_bot_token");
-  const tgChat = getSetting("telegram_chat_id");
-  if (typeof tgToken === "string" && tgToken && typeof tgChat === "string" && tgChat) {
+  const tgToken = setting("telegram_bot_token");
+  const tgChat = setting("telegram_chat_id");
+  if (
+    typeof tgToken === "string" &&
+    tgToken &&
+    typeof tgChat === "string" &&
+    tgChat
+  ) {
     const url = `https://api.telegram.org/bot${tgToken}/sendMessage`;
-    tryPost("Telegram", url, "POST",
+    tryPost(
+      "Telegram",
+      url,
+      "POST",
       { "content-type": "application/json" },
-      JSON.stringify({ chat_id: tgChat, text })
+      JSON.stringify({ chat_id: tgChat, text }),
     );
   }
 
   // ── Discord ───────────────────────────────────────────────────────────────
-  const discordUrl = getSetting("discord_webhook_url");
+  const discordUrl = setting("discord_webhook_url");
   if (typeof discordUrl === "string" && discordUrl) {
-    tryPost("Discord", discordUrl, "POST",
+    tryPost(
+      "Discord",
+      discordUrl,
+      "POST",
       { "content-type": "application/json" },
-      JSON.stringify({ content: text })
+      JSON.stringify({ content: text }),
     );
   }
 
   // ── Generic webhook ───────────────────────────────────────────────────────
-  const genericUrl = getSetting("generic_webhook_url");
+  const genericUrl = setting("generic_webhook_url");
   if (typeof genericUrl === "string" && genericUrl) {
-    tryPost("generic webhook", genericUrl, "POST",
+    tryPost(
+      "generic webhook",
+      genericUrl,
+      "POST",
       { "content-type": "application/json" },
-      JSON.stringify({ hook, title, body, payload })
+      JSON.stringify({ hook, title, body, payload }),
     );
   }
 }

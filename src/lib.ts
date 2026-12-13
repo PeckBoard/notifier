@@ -1,12 +1,12 @@
-// Entry + hook dispatch. Parses the `{ hook, payload }` envelope and routes
-// each notify hook to the dispatcher. The wasm export functions live in
-// `index.ts`.
+// Hook dispatch: routes each notify hook to the dispatcher. The component
+// exports live in `index.ts`.
 
+import { Verdict, type VerdictValue } from "peckboard-plugin-sdk";
 import { notifyAll } from "./dispatch";
 
 /// Dispatch a hook call. Notify hooks are fire-and-forget — core ignores the
-/// verdict. We return a `skip` envelope so the contract is satisfied.
-export function dispatch(hook: string, payload: any): string {
+/// verdict. We return a `skip` verdict so the contract is satisfied.
+export function dispatch(hook: string, payload: any): VerdictValue {
   switch (hook) {
     case "card.step.after":
     case "session.agent.ended":
@@ -14,8 +14,8 @@ export function dispatch(hook: string, payload: any): string {
     case "project.paused":
     case "question.pending":
       notifyAll(hook, payload);
-      return JSON.stringify({ verdict: "skip" });
+      return Verdict.skip();
     default:
-      return JSON.stringify({ verdict: "skip" });
+      return Verdict.skip();
   }
 }
