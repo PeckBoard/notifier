@@ -23,7 +23,7 @@ Peckboard plugin SDK at the tag named in `package.json`:
 
 ```bash
 cargo install --locked --git https://github.com/PeckBoard/peckboard \
-  --tag plugin-sdk-v1.0.0-rc.4 peckboard-plugin-tool
+  --tag plugin-sdk-v1.0.0 peckboard-plugin-tool
 npm ci
 npm run build       # dist/notifier.wasm (packed and checked)
 npm test            # unit tests
