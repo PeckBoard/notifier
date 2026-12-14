@@ -227,6 +227,18 @@ describe("manifest.json", () => {
   });
 
   it("lists exactly the two secret settings under secrets", () => {
+  it("marks the capabilities it needs only for hook payloads hooks_only", () => {
+    // The code calls only get_plugin_setting and http_request; cards,
+    // sessions-read, questions and projects are there for the payloads of
+    // the subscribed hooks, so the component imports none of their functions.
+    expect(m.hooks_only).toEqual([
+      "cards",
+      "sessions-read",
+      "questions",
+      "projects",
+    ]);
+    for (const c of m.hooks_only) expect(m.capabilities).toContain(c);
+  });
     const secret = m.settings
       .filter((s: any) => s.secret)
       .map((s: any) => s.id);

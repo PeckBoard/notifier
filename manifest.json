@@ -1,7 +1,7 @@
 {
   "id": "notifier",
   "name": "Notifier",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Forwards lifecycle events (card done, agent crashed, worker blocked, project paused, question pending) to ntfy, Telegram, Discord and generic webhooks.",
   "concurrency": 1,
   "capabilities": [
@@ -13,6 +13,7 @@
     "questions",
     "projects"
   ],
+  "hooks_only": ["cards", "sessions-read", "questions", "projects"],
   "hooks": [
     "card.step.after",
     "session.agent.ended",
